@@ -98,7 +98,7 @@ class Chatbot:
             "top_p": int(self.config[self.api_key_prefix]['top_p']),
             "n": int(self.config[self.api_key_prefix]['n'])
         }
-        async with httpx.AsyncClient(proxies=self.proxies, timeout=10) as client:
+        async with httpx.AsyncClient(timeout=10) as client:
             try:
                 response = await client.post(self.endpoint, headers=self.headers, json=data)
                 if response.status_code != 200:

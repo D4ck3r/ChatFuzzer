@@ -1,0 +1,15 @@
+POST /cgi-bin/hd_config.cgi HTTP/1.1
+Host: 192.168.0.32
+Content-Length: 30
+X-Requested-With: XMLHttpRequest
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36
+Accept: application/xml, text/xml, */*; q=0.01
+Content-Type: application/x-www-form-urlencoded
+Origin: http://192.168.0.32
+Referer: http://192.168.0.32/web/home.html?v=8401878
+Accept-Encoding: gzip, deflate
+Accept-Language: zh-CN,zh;q=0.9
+Cookie: username=admin
+Connection: close
+
+cmd=cgi_Volume_Status&f_flag=0

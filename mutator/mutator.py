@@ -27,17 +27,19 @@ class Mutator:
         # print(data.content_marked_fields)
         # for index, (value, type_, count) in enumerate(data.content_marked_fields):
         for index in data.content_mutate_array:
-            res = self.ms.mutator(data.content_marked_fields[index][0], data.content_marked_fields[index][1])
+            res = []
+            # res = self.ms.mutator(data.content_marked_fields[index][0], data.content_marked_fields[index][1])
             # res.extend(self.ms.radamsa_mutator(value, 100))
-            res.extend(self.ms.inject_mutator(data.map_id))
-            await self.content_reconstruct(data, index, res)
+            id = utils.gen_random8()
+            res.extend(self.ms.inject_mutator(id))
+            await self.content_reconstruct(data, index, res, id)
 
-    async def content_reconstruct(self, fields_array: SeedTemplate, index, res):  # fields_array <- seed template
+    async def content_reconstruct(self, fields_array: SeedTemplate, index, res, id):  # fields_array <- seed template
         for item in res:
             recover = fields_array.content_marked_fields[index][0]
             fields_array.content_marked_fields[index][0] = item
             package = fields_array.reconstruct_packet()
-            temp_data = {"id": fields_array.id, "package": package, "index": index, "mutation": item}
+            temp_data = {"id": fields_array.id,"package": package, "index": index, "mutation": item, 'seedid': id}
             await utils.content_send_queue.put(temp_data)
             async with self.seed_lock:
                 utils.display.seed_num += 1
@@ -59,7 +61,7 @@ class Mutator:
         async with self.templated_lock:
             utils.display.temlates_vars["Templates Processed"] += 1
         await self.content_mutator(item)
-        await self.header_mutator(item)
+        # await self.header_mutator(item)
         # print(item)
         # logging.info("mutator process_item")
 

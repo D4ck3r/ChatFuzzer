@@ -26,9 +26,12 @@ class Fuzzer:
         is_redirect = None
         try:
             response = await self.sender.send_http_request(package, utils.session, timeout = self.timeout, fssl = utils.fssl)
+            logging.info(package)
+            logging.info(response)
             async with self.send_seed_lock:
                 utils.display.send_seed_num += 1
         except ConnectionResetError as e:
+            utils.display.results_vars["Bug Number"] += 1
             logging.info(f"Connection was reset by peer - {e}")
             utils.vul_package.append(package)
             await utils.vul_package_queue.put(package)
@@ -58,7 +61,7 @@ class Fuzzer:
     async def process_item(self, item, ftype = "header"):
         response = b''
         if utils.global_config["Fuzzer"]["model"] == "DEBUG":
-            filename = utils.calculate_md5(item["package"])
+            filename = item["seedid"]
             async with aiofiles.open(os.path.join(utils.global_config["Fuzzer"]["debug_dir_seed"], filename), 'wb') as file:
                 await file.write(pickle.dumps(item))
         # logging.info(item)
@@ -90,10 +93,17 @@ class Fuzzer:
 
     async def consume(self, queue, index, fuzz_type, session_event):
         await asyncio.sleep(3)
+        logging.info("fuzzer consume " + fuzz_type)
         while True:
             await session_event.wait()
+            # logging.info("session_event " + fuzz_type)
+
             await utils.connect_count.increment()
+            # logging.info("connect_count " + fuzz_type)
+
             item = await queue.get()
+            # logging.info("queue " + fuzz_type)
+
             # logging.info("Priority: %s"%(item.priority))
             await self.process_item(item, ftype=fuzz_type) # item <- {"id": fields_array.map_id, "package": package, "index": index, "mutation": item}
             # await asyncio.sleep(3)

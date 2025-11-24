@@ -9,7 +9,8 @@ class AsyncRabbitMQConsumer:
     def __init__(self):
         self.config = utils.global_config
         self.rabbitmq_url = self.config['RabbitMQ']['url']
-        self.queue_name = self.config['RabbitMQ']['queue_name']
+        self.queue_name = self.config['RabbitMQ']['queue_burp_name']
+        self.queue_vul_name = self.config['RabbitMQ']['queue_vul_name']
         self.connection = None
         self.channel = None
 
@@ -18,6 +19,13 @@ class AsyncRabbitMQConsumer:
             await utils.raw_http_queue.put(message.body.decode())
             utils.display.info_vars["Web Requests"] += 1
             # logging.info(f"Received message: {message.body.decode()}")
+
+    async def on_vul_message(self, message: IncomingMessage):
+        async with message.process():
+            await utils.vul_queue.put(message.body.decode())
+            # utils.display.info_vars["Web Requests"] += 1
+            pass
+
     async def connect(self):
         while True:
             await asyncio.sleep(1)
@@ -41,5 +49,10 @@ class AsyncRabbitMQConsumer:
             queue = await self.channel.declare_queue(self.queue_name, durable=True)
             await queue.consume(self.on_message)
             logging.info(f"Started consuming from '{self.queue_name}' queue.")
+
+            queue = await self.channel.declare_queue(self.queue_vul_name, durable=True)
+            await queue.consume(self.on_vul_message)
+            logging.info(f"Started consuming from '{self.queue_vul_name}' queue.")
+
         except Exception as e:
             logging.error(f"Failed to start consuming: {str(e)}")

@@ -5,14 +5,19 @@ from mutator.structure.seed_template import SeedTemplate
 from utils import utils
 import pika
 import sys
+import re
 
+UUID_PATTERN = re.compile(
+    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+)
 class SystemChecker:
     def __init__(self):
         self.tasks = [
             (self.check_rabbitmq, "Check RabbitMQ Connect"),
             (self.check_gpt_api, "Check GPT API"),
             (self.check_file_system, "Check File System"),
-            (self.check_template_dir, "Check & Load Seed Template DIR")
+            (self.check_template_dir, "Check & Load Seed Template DIR"),
+            (self.check_save_dir, "Check Save Dir")
         ]
         self.config = utils.global_config
 
@@ -37,9 +42,18 @@ class SystemChecker:
         time.sleep(1.5)  # 模拟文件系统检查延时
         return "File System Writable"
 
+
+    def check_save_dir(self):
+        time.sleep(1.5)  
+        dir_list = [utils.global_config["Fuzzer"]["debug_dir_template"],utils.global_config["Fuzzer"]["debug_dir_seed"],utils.global_config["Fuzzer"]["code_data_dir"]]
+        utils.ensure_dirs_exist(dir_list)
+        return "Save Dir Exist"
+    
     def check_template_dir(self):
         # templates = []
         for filename in os.listdir(utils.global_config["Fuzzer"]["debug_dir_template"]):
+            if not UUID_PATTERN.match(filename):
+                continue
             full_path = os.path.join(utils.global_config["Fuzzer"]["debug_dir_template"], filename)
             try:
                 template: SeedTemplate = SeedTemplate.load_from_file(full_path)
@@ -49,6 +63,7 @@ class SystemChecker:
             except Exception as e:
                 print("[-] unpick error")
         return "Seed Template Load Success"
+    
 
     def run_checks(self):
         results = []

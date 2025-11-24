@@ -12,6 +12,11 @@ import os
 from utils.terminal import RichLoggerDisplay 
 from utils.async_counter import AsyncCounter
 
+vul_seen_keys = set()
+vul_copied = set()
+vul_dict = {}
+last_saved_vul_dict = {}
+vul_queue = None
 raw_http_queue = None
 seed_template_queue = None
 
@@ -63,6 +68,10 @@ async def init_raw_http_queue():
     global raw_http_queue
     raw_http_queue = asyncio.Queue()
 
+async def init_raw_http_queue():
+    global vul_queue
+    vul_queue = asyncio.Queue()
+
 async def init_gpt_chat_queue():
     global gpt_chat_queue
     gpt_chat_queue = asyncio.Queue()
@@ -101,6 +110,10 @@ def calculate_md5(text):
 def generate_uuid4():
     return str(uuid.uuid4())
 
+
+def gen_random8():
+    return calculate_md5(generate_uuid4())[:8]
+
 def parse_config(filename):
     global global_config, display
     global_config = configparser.ConfigParser()
@@ -120,6 +133,20 @@ def configure_logging():
     console.setFormatter(formatter)
     logging.getLogger('').addHandler(console)
 
+def ensure_dirs_exist(dir_list):
+    results = {}
+
+    for d in dir_list:
+        if not os.path.exists(d):
+            try:
+                os.makedirs(d, exist_ok=True)  # ← 这里自动支持多级目录
+                results[d] = "created"
+            except Exception as e:
+                results[d] = f"error: {e}"
+        else:
+            results[d] = "exists"
+
+    return results
 
 async def write_to_file(filename, content):
     if isinstance(content, str):

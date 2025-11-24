@@ -10,6 +10,7 @@ from mutator.mutator import Mutator
 from fuzz.fuzzer import Fuzzer
 from scheduling.seed_scheduling import SeedScheduling
 from utils.system_check import SystemChecker
+from monitor.http_monitor import ResultHTTPServer
 
 async def main():
     # utils.configure_logging()
@@ -33,6 +34,10 @@ async def main():
     await consumer.connect()
     session_event = asyncio.Event()
 
+
+    vul_http_server = ResultHTTPServer(host="0.0.0.0", port=8081, monitor=monitor)
+    http_task = asyncio.create_task(vul_http_server.start())
+
     # Algorithm 1
     display_task = asyncio.create_task(utils.display.run())
     # display_task1 = asyncio.create_task(utils.display.update_variables())
@@ -49,7 +54,7 @@ async def main():
     # Code Analyse
     code_task = asyncio.create_task(codegpt.task())
     
-    await asyncio.gather(display_task, rabbit_consumer, producer_task, gpt_task, monitor_task, scheduling_task, mutator_task, fuzzer_task, code_task)
+    await asyncio.gather(http_task, display_task, rabbit_consumer, producer_task, gpt_task, monitor_task, scheduling_task, mutator_task, fuzzer_task, code_task)
     # await asyncio.gather(rabbit_consumer, producer_task, monitor_task, mutator_task, fuzzer_task)
     # await asyncio.gather(monitor_task)
     

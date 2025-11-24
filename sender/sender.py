@@ -24,8 +24,8 @@ class Sender:
         try:
             reader, writer = await asyncio.wait_for(
                 asyncio.open_connection(self.host, self.port, ssl=ssl_context), timeout=timeout)
-            logging.info(session)
-            logging.info(package)
+            # logging.info(session)
+            # logging.info(package)
             if session:
                 package = utils.monitor_instance.restruct_session(session, package)
             writer.write(package)

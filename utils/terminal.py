@@ -12,6 +12,9 @@ from datetime import datetime, timedelta
 import git
 import psutil
 from utils import utils
+import pickle
+import os 
+import aiofiles
 
 class RichLoggerDisplay:
     def __init__(self, global_config):
@@ -87,12 +90,83 @@ class RichLoggerDisplay:
                 conn.raddr.ip == ip_address):
                 count += 1
         return count
-    
+            
+    async def copy_new_vul_files_async(self, src_dir, dst_dir="file"):
+        # 确保目标目录存在
+        os.makedirs(dst_dir, exist_ok=True)
+
+        # src_dir 中现有的文件
+        existing_files = set(os.listdir(src_dir))
+
+        # 对当前的文件名做一个快照，避免迭代时容器被修改
+        filenames = list(utils.vul_dict)
+
+        for filename in filenames:
+            # 源目录里没有这个文件，跳过
+            if filename not in existing_files:
+                continue
+
+            src_path = os.path.join(src_dir, filename)
+            dst_path = os.path.join(dst_dir, filename)
+
+            try:
+                # 先读出源文件数据
+                async with aiofiles.open(src_path, "rb") as f_src:
+                    data = await f_src.read()
+
+                # 先 unpickle 看结构
+                obj = pickle.loads(data)
+
+                # 这里假设你的结构是 dict，有 "id" 和 "index" 两个 key
+                seed_id = obj["id"]
+                seed_index = obj["index"]
+                key = (seed_id, seed_index)
+
+            except KeyError as e:
+                # 没有 id/index 的就当作无效种子，直接跳过
+                print(f"{filename} missing key {e}, skip")
+                continue
+            except Exception as e:
+                print(f"Failed to read/unpickle {src_path}: {e}")
+                continue
+
+            # 如果这个 (id, index) 以前见过，就不再复制
+            if key in utils.vul_seen_keys:
+                continue
+            
+            self.results_vars["Bug Number"] += 1
+            # 走到这里说明是一个新的种子
+            try:
+                # 把原始文件写到目标目录（直接用刚才读出来的 data）
+                async with aiofiles.open(dst_path, "wb") as f_dst:
+                    await f_dst.write(data)
+            except Exception as e:
+                print(f"Failed to copy {src_path} -> {dst_path}: {e}")
+                continue
+
+            # 记录：这个 (id, index) 已经处理过
+            utils.vul_seen_keys.add(key)
+            # 可选：同时记录这个文件名已经复制过
+            utils.vul_copied.add(filename)
+
     async def update_variables(self):
+        vuldir = self.global_config["Fuzzer"]["vuldir"]
+        os.makedirs(vuldir, exist_ok=True)
+        filepath = os.path.join(vuldir, "vul_dict.pkl")
         while True:
             self.temlates_vars["Seeds"] = str(self.send_seed_num)+"/"+str(self.seed_num)+ f" ({self.seed_response_num})"
             self.temlates_vars["Seed Templates"] = str(self.unique_template_num) + "/" + str(self.template_num) 
             self.temlates_vars["Fuzz Connection"] = await utils.connect_count.get_value() #await self.count_connections(self.product["port"], self.product["host"])
+
+            vul = utils.vul_dict
+            if vul and vul != utils.last_saved_vul_dict:
+                with open(filepath, "wb") as f:
+                    pickle.dump(vul, f)
+                utils.last_saved_vul_dict = vul.copy()      
+
+            await self.copy_new_vul_files_async(self.global_config["Fuzzer"]["debug_dir_seed"],vuldir)    
+            # with open(filepath, "wb") as f:
+            #     pickle.dump(utils.vul_dict, f)
             await asyncio.sleep(0.0005)
 
     def render_introduction_table(self):

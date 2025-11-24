@@ -34,17 +34,18 @@ class SessionMonitor:
                 response = await self.sender.send_http_request(data, utils.session, fssl= utils.fssl, stype="monitor")
             except ConnectionResetError as e:
                 logging.info(f"Connection was reset by peer - {e}")
-            logging.debug(response)
+            # logging.debug(response)
             if response and utils.monitor_instance.check_login(response):
                 await self.session_login(session_event)
             else:
+                # session_event.set()
                 logging.info("login holding")
             await asyncio.sleep(1)  # Non-blocking sleep
 
     async def session_login(self, session_event):
         response = None
         session_event.clear()
-        await asyncio.sleep(10)
+        # await asyncio.sleep(10)
         logging.info("send login package------")
 
         # logging.error("session_event clear")
@@ -69,7 +70,7 @@ class SessionMonitor:
                     logging.info("session === ")
                     logging.info(utils.session)
         
-        await asyncio.sleep(10)
+        # await asyncio.sleep(10)
 
         # logging.error()
         session_event.set()
